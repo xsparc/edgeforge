@@ -30,3 +30,6 @@ prove separate executions. This tool does not fully validate report schemas.
 Use the [evidence checklist](benchmark-evidence-checklist.md) for independent
 verification and [the p95 budget check](benchmark-budgets.md) for one-run
 threshold decisions.
+
+For a pass/fail comparison against a retained baseline group, see the
+[offline regression gate](benchmark-regression-gate.md).
