@@ -92,3 +92,5 @@ See [Source checked bundle review](docs/source-checked-bundle-review.md) for the
 [Retained bundle identity](docs/retained-bundle-identity.md) documents the portable review commands and their limits.
 
 [Bundle verification scope](docs/bundle-verification-scope.md) documents the new behavior and limits.
+
+See [verification response](docs/verification-response.md) for the new offline review contract.
