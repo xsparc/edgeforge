@@ -6,8 +6,8 @@ source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-10-28"
-review_due = "2026-11-28"
+last_reviewed = "2026-12-06"
+review_due = "2027-01-06"
 
 [[objectives]]
 id = "OBJ-PORTABLE-INFERENCE"
@@ -445,3 +445,31 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-11-18-next-autonomous-milestone-and-draft-prs"
 acceptance_refs = ["docs/architecture/decisions/0014-bundle-verification-scope.md"]
 evidence_refs = ["tests/test_verification_scope.py", "tests/test_bundle_identity_record.py", "docs/governance/bundle-verification-scope-validation.md"]
+
+[[research_decisions]]
+id = "RD-VERIFICATION-RESPONSE"
+disposition = "adopted"
+source_refs = ["docs/governance/verification-response-direction.md"]
+design_refs = ["docs/architecture/decisions/0015-verification-response.md"]
+
+[[requirements]]
+id = "REQ-VERIFICATION-RESPONSE"
+statement = "Verification response with bounded input and explicit evidence semantics."
+status = "implemented"
+objective_ids = ["OBJ-PORTABLE-INFERENCE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0015-verification-response.md"]
+risk_refs = ["docs/verification-response.md"]
+implementation_refs = ["src/edgeforge/verification_response.py", "src/edgeforge/cli.py"]
+verification_refs = ["tests/test_verification_response.py", "tests/test_verification_scope.py"]
+validation_refs = ["docs/governance/verification-response-validation.md"]
+
+[[work_items]]
+id = "EF-017"
+title = "Verification response"
+status = "verified"
+requirement_ids = ["REQ-VERIFICATION-RESPONSE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-06-next-autonomous-milestone-and-draft-prs"
+acceptance_refs = ["docs/architecture/decisions/0015-verification-response.md"]
+evidence_refs = ["tests/test_verification_response.py", "tests/test_verification_scope.py", "docs/governance/verification-response-validation.md"]

@@ -17,6 +17,9 @@ def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="edgeforge", description="Portable edge AI bundles")
     commands = root.add_subparsers(dest="command", required=True)
     commands.add_parser(
+        "comparison-bundle-verification-schema", help="Print the verification response schema"
+    )
+    commands.add_parser(
         "comparison-bundle-schema", help="Print the portable comparison bundle schema"
     )
     retain = commands.add_parser("comparison-bundle", help="Retain reports and derived comparison")
@@ -246,6 +249,11 @@ def run(args: argparse.Namespace) -> dict:
 def main() -> int:
     args = parser().parse_args()
     try:
+        if args.command == "comparison-bundle-verification-schema":
+            from .verification_response import BundleVerificationResponse
+
+            print(json.dumps(BundleVerificationResponse.model_json_schema(), indent=2))
+            return 0
         if args.command in {
             "comparison-bundle",
             "comparison-bundle-verify",
@@ -341,16 +349,18 @@ def main() -> int:
                     with args.output.open("xb") as stream:
                         stream.write(output)
                     return 0
+                from .verification_response import BundleVerificationResponse
+
                 print(
                     json.dumps(
-                        {
-                            "schema_version": 1,
-                            "verified": True,
-                            "source_checked": args.before is not None,
-                            "identity_checked": args.identity is not None
+                        BundleVerificationResponse(
+                            schema_version=1,
+                            verified=True,
+                            source_checked=args.before is not None,
+                            identity_checked=args.identity is not None
                             or args.expected_sha256 is not None,
-                            "interpretation": "local_source_consistency_only",
-                        }
+                            interpretation="local_source_consistency_only",
+                        ).model_dump()
                     )
                 )
             return 0

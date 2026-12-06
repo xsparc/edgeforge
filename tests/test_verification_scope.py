@@ -5,6 +5,7 @@ from test_bundle_identity_export import pair
 
 from edgeforge.cli import main
 from edgeforge.comparison_bundle import bundle_identity, create_bundle, encode_bundle, render_bundle
+from edgeforge.verification_response import read_bundle_verification_response
 
 
 def test_bundle_scope_and_identity_check(tmp_path, monkeypatch, capsys):
@@ -53,7 +54,9 @@ def test_bundle_scope_and_identity_check(tmp_path, monkeypatch, capsys):
                 ["--expected-sha256", identity["bundle_sha256"]],
             ]:
                 assert cli(args + sources + gate) == 0
-                result = json.loads(capsys.readouterr().out)
+                result = read_bundle_verification_response(
+                    capsys.readouterr().out.encode()
+                ).model_dump()
                 assert result["source_checked"] is bool(sources)
                 assert result["identity_checked"] is bool(gate)
             assert cli(args + sources + ["--expected-sha256", "0" * 64]) == 2

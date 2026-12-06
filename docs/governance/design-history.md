@@ -75,3 +75,8 @@ Verification: `docs/governance/retained-bundle-identity-validation.md`. Next fiv
 
 Implemented `docs/architecture/decisions/0014-bundle-verification-scope.md`. Workflow: `docs/bundle-verification-scope.md`.
 Evidence: `docs/governance/bundle-verification-scope-validation.md`. Next five tasks: `docs/next-milestone.md`.
+
+## EF-017: Verification response (2026-12-06)
+
+Decision: `docs/architecture/decisions/0015-verification-response.md`. Usage and limitations: `docs/verification-response.md`.
+Evidence: `docs/governance/verification-response-validation.md`. Next five planned tasks: `docs/next-milestone.md`.
