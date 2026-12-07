@@ -1,0 +1,44 @@
+schema_version = 1
+project = "edgeforge"
+
+[authority]
+dhf_is_authoritative = false
+source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation-roadmap.md", "docs/architecture/decisions/", "code-and-tests", "supporting-documentation"]
+
+[review]
+last_reviewed = "2026-12-08"
+review_due = "2027-01-08"
+
+[[objectives]]
+id = "OBJ-RETAINED-EVIDENCE"
+statement = "Make retained benchmark artifacts inspectable without model execution."
+status = "active"
+source_refs = ["docs/architecture/overview.md"]
+
+[[requirements]]
+id = "REQ-REPEAT-CHECK"
+statement = "Validate saved repeat summaries with bounded input and validity-only output."
+status = "implemented"
+objective_ids = ["OBJ-RETAINED-EVIDENCE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0002-repeat-summary-contract.md"]
+implementation_refs = ["scripts/benchmark_repeat_check.py", "schemas/benchmark-repeat.schema.json"]
+verification_refs = ["tests/test_benchmark_repeat_check.py"]
+validation_refs = ["docs/governance/repeat-summary-validation.md"]
+risk_refs = ["docs/repeat-summary-check.md"]
+
+[[work_items]]
+id = "EF-REPEAT-CHECK"
+title = "Validate saved repeat summaries on current main"
+status = "verified"
+requirement_ids = ["REQ-REPEAT-CHECK"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-07-next-milestone-draft-prs"
+acceptance_refs = ["docs/architecture/decisions/0002-repeat-summary-contract.md"]
+evidence_refs = ["tests/test_benchmark_repeat_check.py", "docs/governance/repeat-summary-validation.md"]
+
+[[research_decisions]]
+id = "RD-REPEAT-CHECK"
+disposition = "adopted"
+source_refs = ["docs/governance/repeat-summary-direction.json"]
+design_refs = ["docs/architecture/decisions/0002-repeat-summary-contract.md"]
