@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EdgeForge retained repeat summary v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "report_count",
+        "outcome",
+        "report_p95_ms"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "report_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        },
+        "outcome": {
+          "const": "summarized"
+        },
+        "report_p95_ms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "median",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "median": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "report_count",
+        "outcome"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "report_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        },
+        "outcome": {
+          "enum": [
+            "incomparable",
+            "agreement_failed"
+          ]
+        }
+      }
+    }
+  ]
+}

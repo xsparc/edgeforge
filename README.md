@@ -1,10 +1,14 @@
 # EdgeForge
 
-Portable edge AI deployment bundles and reproducible benchmarks for ONNX Runtime
-and ExecuTorch. EdgeForge packages models, test vectors, preprocessing, and runtime
-settings with integrity checks, then measures inference on the target device.
+EdgeForge explores portable edge AI deployment and reproducible benchmark evidence
+for ONNX Runtime and ExecuTorch.
 
-The MVP is being developed in three reviewable pull requests: portable contracts
-and CLI, runtime adapters and benchmarks, and service interoperability.
+Current main provides offline utilities for retained benchmark reports:
+[receipts](docs/benchmark-receipts.md), [p95 budgets](docs/benchmark-budgets.md),
+[repeat summaries](docs/benchmark-repeat-runs.md),
+[regression gates](docs/benchmark-regression-gate.md), and
+[saved-summary checks](docs/repeat-summary-check.md).
+The earlier portable-bundle/runtime foundation PRs were closed without merging;
+those runtime capabilities are not available on main.
 
 MIT licensed. Model and runtime licenses remain separate.

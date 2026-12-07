@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "c6aeffb5f3af00d4f42cc346f41fa4df3f664458",
+  "scanned_at": "2026-12-08",
+  "coverage": [
+    "current default branch and GitHub foundation PR state",
+    "retained repeat producer and bounded file reader",
+    "JSON Schema object contract"
+  ],
+  "findings": [
+    {
+      "finding": "Current main has a repeat-summary producer but no saved-summary consumer; foundation PRs #1 and #2 were closed without merging.",
+      "source_event_date": "2026-12-06",
+      "citations": [
+        "https://github.com/xsparc/edgeforge/pull/1",
+        "https://github.com/xsparc/edgeforge/pull/2",
+        "https://github.com/xsparc/edgeforge/pull/22",
+        "https://json-schema.org/understanding-json-schema/reference/object"
+      ],
+      "confidence": "high: inspected GitHub PR metadata and fetched default branch",
+      "relevance": "saved benchmark review",
+      "direction_alignment": "extend existing standalone utilities",
+      "opportunity_or_risk": "validate format only, without claims of measurement authenticity",
+      "engineering_cost": "one standard-library command, schema, tests and scoped evidence infrastructure",
+      "disposition": "adopt",
+      "roadmap_delta": "EF-REPEAT-CHECK replaces the inapplicable runtime-stack follow-up for this delivery",
+      "verification_needed": "producer/consumer round trips, closed fields, byte bound, arithmetic and sanitized errors"
+    }
+  ],
+  "overall_recommendation": "Build the saved-summary checker on current main; do not revive the closed foundation stack.",
+  "evidence_gaps": [
+    "No physical-device or inference measurement.",
+    "Independent review and hosted checks remain separate.",
+    "No new dependency advisory scan."
+  ]
+}
