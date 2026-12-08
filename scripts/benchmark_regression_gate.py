@@ -9,6 +9,7 @@ import sys
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from typing import Never
 
 from benchmark_repeat import MAX_RUNS, load_run
 
@@ -17,7 +18,7 @@ LIMIT_SYNTAX = re.compile(r"[0-9]{1,4}(?:\.[0-9]{1,6})?")
 
 
 class QuietParser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> Never:
         self.exit(2, "gate: invalid arguments; use --help\n")
 
 
@@ -38,9 +39,7 @@ def gate(
     max_regression_percent: Fraction,
     max_candidate_p95_ms: Fraction | None,
 ) -> tuple[int, str]:
-    if not (
-        2 <= len(baseline_paths) <= MAX_RUNS and 2 <= len(candidate_paths) <= MAX_RUNS
-    ):
+    if not (2 <= len(baseline_paths) <= MAX_RUNS and 2 <= len(candidate_paths) <= MAX_RUNS):
         raise ValueError
     baseline = [load_run(path) for path in baseline_paths]
     candidate = [load_run(path) for path in candidate_paths]
@@ -65,22 +64,14 @@ def gate(
 
 def main(argv: list[str] | None = None) -> int:
     parser = QuietParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument(
-        "--baseline", type=Path, nargs="+", required=True, metavar="REPORT"
-    )
-    parser.add_argument(
-        "--candidate", type=Path, nargs="+", required=True, metavar="REPORT"
-    )
+    parser.add_argument("--baseline", type=Path, nargs="+", required=True, metavar="REPORT")
+    parser.add_argument("--candidate", type=Path, nargs="+", required=True, metavar="REPORT")
     parser.add_argument("--max-regression-percent", required=True, metavar="PERCENT")
     parser.add_argument("--max-candidate-p95-ms", metavar="MILLISECONDS")
     args = parser.parse_args(argv)
     try:
         max_regression = limit(args.max_regression_percent)
-        absolute = (
-            None
-            if args.max_candidate_p95_ms is None
-            else limit(args.max_candidate_p95_ms)
-        )
+        absolute = None if args.max_candidate_p95_ms is None else limit(args.max_candidate_p95_ms)
         if max_regression > 1000 or (absolute is not None and absolute <= 0):
             raise ValueError
         code, outcome = gate(args.baseline, args.candidate, max_regression, absolute)

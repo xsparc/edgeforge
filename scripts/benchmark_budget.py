@@ -7,12 +7,13 @@ import json
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Never
 
 from benchmark_receipt import REPORT_MAX_BYTES, read_bounded
 
 
 class QuietParser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> Never:
         self.exit(2, "budget: invalid arguments; use --help\n")
 
 
