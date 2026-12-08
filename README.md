@@ -8,7 +8,21 @@ Current main provides offline utilities for retained benchmark reports:
 [repeat summaries](docs/benchmark-repeat-runs.md),
 [regression gates](docs/benchmark-regression-gate.md), and
 [saved-summary checks](docs/repeat-summary-check.md).
-The earlier portable-bundle/runtime foundation PRs were closed without merging;
-those runtime capabilities are not available on main.
+Portable bundle packaging is available below. Target-device inference and benchmarking remain future work.
 
 MIT licensed. Model and runtime licenses remain separate.
+
+## Package a model and its test vectors
+
+The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. Inspection checks member names, lengths, hashes, and bounded numeric tensors in memory. A matching hash establishes integrity relative to the manifest. Model provenance and device inference require separate evidence.
+
+Install with `python -m pip install .`. Supply the model as opaque bytes and an NPZ with numeric arrays named `input__x` and `output__y`. Each array has a leading case axis. For tensors with per-case shape `[2]`, use a config such as the following.
+
+```json
+{"runtime":"onnx","inputs":[{"name":"x","dtype":"float32","shape":[2]}],"outputs":[{"name":"y","dtype":"float32","shape":[2]}]}
+```
+
+```sh
+edgeforge pack --model model.onnx --vectors vectors.npz --config config.json --output model.efb
+edgeforge inspect model.efb
+```

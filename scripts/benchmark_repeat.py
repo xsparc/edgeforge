@@ -9,6 +9,7 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import Never
 
 from benchmark_budget import reject_constant, unique_object
 from benchmark_receipt import REPORT_MAX_BYTES, read_bounded
@@ -24,7 +25,7 @@ LABEL_FIELDS = (
 
 
 class QuietParser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> Never:
         self.exit(2, "repeat: invalid arguments; use --help\n")
 
 

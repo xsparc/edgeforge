@@ -57,9 +57,7 @@ class BenchmarkRegressionGateCLI(unittest.TestCase):
 
     def check_result(self, result, code, outcome):
         self.assertEqual(result.returncode, code)
-        self.assertEqual(
-            json.loads(result.stdout), {"schema_version": 1, "outcome": outcome}
-        )
+        self.assertEqual(json.loads(result.stdout), {"schema_version": 1, "outcome": outcome})
         self.assertEqual(result.stderr, b"")
         self.assertNotIn(b"private-", result.stdout)
 
@@ -69,9 +67,7 @@ class BenchmarkRegressionGateCLI(unittest.TestCase):
         original = [p.read_bytes() for p in baseline + candidate]
         result = self.run_gate(baseline, candidate)
         self.check_result(result, 0, "within_limits")
-        self.assertEqual(
-            result.stdout, self.run_gate(baseline[::-1], candidate[::-1]).stdout
-        )
+        self.assertEqual(result.stdout, self.run_gate(baseline[::-1], candidate[::-1]).stdout)
         self.assertEqual([p.read_bytes() for p in baseline + candidate], original)
         self.check_result(
             self.run_gate(baseline, candidate, "4.999999"), 1, "relative_limit_exceeded"
@@ -86,9 +82,7 @@ class BenchmarkRegressionGateCLI(unittest.TestCase):
         ):
             with self.subTest(cap=cap):
                 self.check_result(
-                    self.run_gate(
-                        baseline, candidate, "0", "--max-candidate-p95-ms", cap
-                    ),
+                    self.run_gate(baseline, candidate, "0", "--max-candidate-p95-ms", cap),
                     code,
                     outcome,
                 )
@@ -110,9 +104,7 @@ class BenchmarkRegressionGateCLI(unittest.TestCase):
     def test_zero_baseline_and_reused_instant_are_not_valid_comparisons(self):
         baseline = [self.report(1, 0), self.report(2, 0)]
         candidate = [self.report(3, 0), self.report(4, 0)]
-        self.check_result(
-            self.run_gate(baseline, candidate), 2, "baseline_median_not_positive"
-        )
+        self.check_result(self.run_gate(baseline, candidate), 2, "baseline_median_not_positive")
         duplicate = self.report(4, 1, measured_at="2026-01-01T08:00:01+08:00")
         self.check_result(
             self.run_gate(baseline, [candidate[0], duplicate]),

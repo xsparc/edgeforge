@@ -8,6 +8,7 @@ import math
 import stat
 import sys
 from pathlib import Path
+from typing import Never
 
 from benchmark_budget import reject_constant, unique_object
 from benchmark_receipt import read_bounded
@@ -93,15 +94,12 @@ def check_summary(raw: bytes) -> None:
             metrics["min"] + (metrics["max"] - metrics["min"]) / 2
         ):
             raise ValueError
-    elif (
-        record.get("outcome") not in ("incomparable", "agreement_failed")
-        or set(record) != common
-    ):
+    elif record.get("outcome") not in ("incomparable", "agreement_failed") or set(record) != common:
         raise ValueError
 
 
 class QuietParser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> Never:
         self.exit(2, "repeat-check: invalid arguments; use --help\n")
 
 

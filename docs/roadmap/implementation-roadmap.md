@@ -13,3 +13,7 @@ handoff is not implemented on main by this milestone.
 
 Next trigger: review the draft and obtain feedback on retained report workflows
 before selecting a further capability. No merge, release or deployment is implied.
+
+## Package a model and its test vectors
+
+The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. See [verification](../../tests/test_bundles.py).

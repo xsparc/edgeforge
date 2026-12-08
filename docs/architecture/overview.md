@@ -15,3 +15,7 @@ semantic checks describe the existing producer contract. Format validation does
 not authenticate reports or repeat benchmark measurements.
 
 See [the decision](decisions/0002-repeat-summary-contract.md) for acceptance.
+
+## Package a model and its test vectors
+
+The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. Inspection checks member names, lengths, hashes, and bounded numeric tensors in memory. A matching hash establishes integrity relative to the manifest. Model provenance and device inference require separate evidence.

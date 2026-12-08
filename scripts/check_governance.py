@@ -13,9 +13,7 @@ from pathlib import Path
 def check(root: Path, as_of: date | None = None) -> dict:
     errors, warnings = [], []
     try:
-        data = tomllib.loads(
-            (root / "docs/governance/project-evidence.toml").read_text()
-        )
+        data = tomllib.loads((root / "docs/governance/project-evidence.toml").read_text())
         if data["schema_version"] != 1 or data["project"] != "edgeforge":
             errors.append("invalid registry identity/version")
         if data["authority"]["dhf_is_authoritative"] is not False:
@@ -32,22 +30,15 @@ def check(root: Path, as_of: date | None = None) -> dict:
         for group in ("objectives", "requirements", "work_items", "research_decisions"):
             for record in data[group]:
                 identifier = record["id"]
-                if identifier in seen or not re.fullmatch(
-                    r"[A-Z0-9]+(?:-[A-Z0-9]+)+", identifier
-                ):
+                if identifier in seen or not re.fullmatch(r"[A-Z0-9]+(?:-[A-Z0-9]+)+", identifier):
                     errors.append("invalid or duplicate record id")
                 seen.add(identifier)
                 for field, values in record.items():
                     if field.endswith("_refs"):
                         for reference in values:
                             path = (root / reference).resolve()
-                            if (
-                                not path.is_relative_to(root.resolve())
-                                or not path.is_file()
-                            ):
-                                errors.append(
-                                    f"missing or unsafe reference: {identifier}/{field}"
-                                )
+                            if not path.is_relative_to(root.resolve()) or not path.is_file():
+                                errors.append(f"missing or unsafe reference: {identifier}/{field}")
                     if field == "design_refs":
                         designs.update(values)
                 if group == "requirements":
@@ -63,9 +54,7 @@ def check(root: Path, as_of: date | None = None) -> dict:
                             "risk_refs",
                         ):
                             if not record.get(field):
-                                errors.append(
-                                    f"incomplete traceability: {identifier}/{field}"
-                                )
+                                errors.append(f"incomplete traceability: {identifier}/{field}")
                 if group == "work_items":
                     if not set(record["requirement_ids"]) <= requirements:
                         errors.append("unknown requirement")
@@ -105,6 +94,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = check(Path(__file__).resolve().parents[1], args.as_of)
     print(json.dumps(report, indent=2))
-    raise SystemExit(
-        2 if report["errors"] or (args.strict and report["warnings"]) else 0
-    )
+    raise SystemExit(2 if report["errors"] or (args.strict and report["warnings"]) else 0)

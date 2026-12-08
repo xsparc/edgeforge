@@ -42,3 +42,31 @@ id = "RD-REPEAT-CHECK"
 disposition = "adopted"
 source_refs = ["docs/governance/repeat-summary-direction.json"]
 design_refs = ["docs/architecture/decisions/0002-repeat-summary-contract.md"]
+
+[[objectives]]
+id = "OBJ-PORTABLE-MODELS"
+statement = "Transport model artifacts and typed reference vectors between machines."
+status = "active"
+source_refs = ["docs/architecture/overview.md"]
+
+[[requirements]]
+id = "REQ-PORTABLE-BUNDLE"
+statement = "Pack and inspect a deterministic bundle with bounded tensor data."
+status = "implemented"
+objective_ids = ["OBJ-PORTABLE-MODELS"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/overview.md"]
+implementation_refs = ["src/edgeforge/bundle.py", "src/edgeforge/cli.py"]
+verification_refs = ["tests/test_bundles.py"]
+validation_refs = ["README.md", "tests/test_bundles.py"]
+risk_refs = ["docs/architecture/overview.md"]
+
+[[work_items]]
+id = "EF-PORTABLE-BUNDLE"
+title = "Package a model and its test vectors"
+status = "verified"
+requirement_ids = ["REQ-PORTABLE-BUNDLE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-08-portfolio-milestones"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/test_bundles.py"]
