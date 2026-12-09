@@ -6,8 +6,8 @@ dhf_is_authoritative = false
 source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation-roadmap.md", "docs/architecture/decisions/", "code-and-tests", "supporting-documentation"]
 
 [review]
-last_reviewed = "2026-12-08"
-review_due = "2027-01-08"
+last_reviewed = "2026-12-09"
+review_due = "2027-01-09"
 
 [[objectives]]
 id = "OBJ-RETAINED-EVIDENCE"
@@ -70,3 +70,37 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-08-portfolio-milestones"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/test_bundles.py"]
+
+[[objectives]]
+id = "OBJ-REAL-INFERENCE"
+statement = "Execute portable models and verify declared reference cases on an explicit runtime."
+status = "active"
+source_refs = ["docs/architecture/overview.md"]
+
+[[requirements]]
+id = "REQ-ONNX-CPU"
+statement = "Run each checked bundle case through ONNX CPU with explicit tensor and agreement contracts."
+status = "implemented"
+objective_ids = ["OBJ-REAL-INFERENCE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0003-onnx-cpu-verification.md"]
+implementation_refs = ["src/edgeforge/inference.py", "src/edgeforge/cli.py"]
+verification_refs = ["tests/test_inference.py"]
+validation_refs = ["docs/governance/onnx-cpu-validation.md", "examples/make_cpu_fixture.py"]
+risk_refs = ["docs/onnx-cpu-verification.md"]
+
+[[work_items]]
+id = "EF-ONNX-CPU"
+title = "Execute reference cases with ONNX Runtime CPU"
+status = "verified"
+requirement_ids = ["REQ-ONNX-CPU"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-sweep"
+acceptance_refs = ["docs/architecture/decisions/0003-onnx-cpu-verification.md"]
+evidence_refs = ["tests/test_inference.py", "docs/governance/onnx-cpu-validation.md"]
+
+[[research_decisions]]
+id = "RD-ONNX-CPU"
+disposition = "adopted"
+source_refs = ["docs/governance/onnx-cpu-direction.json"]
+design_refs = ["docs/architecture/decisions/0003-onnx-cpu-verification.md"]

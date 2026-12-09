@@ -17,3 +17,12 @@ before selecting a further capability. No merge, release or deployment is implie
 ## Package a model and its test vectors
 
 The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. See [verification](../../tests/test_bundles.py).
+
+## EF-ONNX-CPU: execute reference cases
+
+The 9 December 2026 portfolio mandate adopts an independent runtime slice after
+merged PR #25: real ONNX CPU execution and reference agreement through the SDK/CLI.
+See the [accepted decision](../architecture/decisions/0003-onnx-cpu-verification.md)
+and [evidence](../governance/onnx-cpu-validation.md). No merge dependency on closed
+foundation PR #2 exists. Next candidates are measured CPU benchmark receipts or an
+ExecuTorch adapter, each requiring its own real-runtime evidence.
