@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from .bundle import MAX_BUNDLE_BYTES, MAX_MODEL_BYTES, MAX_VECTOR_BYTES, pack, read_bounded, unpack
 from .contracts import Manifest, ModelConfig
-from .errors import EdgeForgeError
+from .errors import EdgeForgeError, RuntimeExecutionError, RuntimeUnavailableError
 
 
 def parser() -> argparse.ArgumentParser:
@@ -22,11 +22,21 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("--output", type=Path, required=True)
     inspect = commands.add_parser("inspect", help="Verify and inspect a bundle")
     inspect.add_argument("bundle", type=Path)
+    verify = commands.add_parser("verify", help="Execute all reference cases with ONNX CPU")
+    verify.add_argument("bundle", type=Path)
+    verify.add_argument("--atol", type=float, default=1e-5)
+    verify.add_argument("--rtol", type=float, default=1e-5)
     commands.add_parser("schema", help="Print the manifest JSON Schema")
     return root
 
 
 def run(args: argparse.Namespace) -> dict:
+    if args.command == "verify":
+        from .inference import verify
+
+        return dict(
+            verify(read_bounded(args.bundle, MAX_BUNDLE_BYTES), atol=args.atol, rtol=args.rtol)
+        )
     if args.command == "schema":
         return Manifest.model_json_schema()
     if args.command == "pack":
@@ -52,10 +62,15 @@ def run(args: argparse.Namespace) -> dict:
 def main() -> int:
     args = parser().parse_args()
     try:
-        print(json.dumps(run(args), indent=2, allow_nan=False))
-        return 0
+        result = run(args)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return int(args.command == "verify" and not result["passed"])
     except (EdgeForgeError, ValidationError, OSError) as exc:
         code = "io_error" if isinstance(exc, OSError) else "invalid_input"
+        if isinstance(exc, RuntimeUnavailableError):
+            code = "runtime_unavailable"
+        elif isinstance(exc, RuntimeExecutionError):
+            code = "runtime_error"
         print(json.dumps({"error": code}), file=sys.stderr)
         return 2
 

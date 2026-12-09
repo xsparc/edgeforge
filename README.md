@@ -8,7 +8,8 @@ Current main provides offline utilities for retained benchmark reports:
 [repeat summaries](docs/benchmark-repeat-runs.md),
 [regression gates](docs/benchmark-regression-gate.md), and
 [saved-summary checks](docs/repeat-summary-check.md).
-Portable bundle packaging is available below. Target-device inference and benchmarking remain future work.
+Portable bundle packaging and [ONNX CPU reference verification](docs/onnx-cpu-verification.md)
+are available below. Target-device benchmarking and ExecuTorch remain future work.
 
 MIT licensed. Model and runtime licenses remain separate.
 
@@ -26,3 +27,8 @@ Install with `python -m pip install .`. Supply the model as opaque bytes and an 
 edgeforge pack --model model.onnx --vectors vectors.npz --config config.json --output model.efb
 edgeforge inspect model.efb
 ```
+
+Install the optional runtime with `python -m pip install ".[onnx]"` and execute
+all reference cases using `edgeforge verify model.efb`. Exit 0 means agreement,
+1 means disagreement, and 2 means an input/runtime error. Models are trusted local
+artifacts executing in-process. See the [complete runnable example](docs/onnx-cpu-verification.md).

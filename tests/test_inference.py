@@ -1,0 +1,249 @@
+import io
+import json
+import sys
+
+import numpy as np
+import onnx
+import pytest
+from onnx import TensorProto, helper
+
+from edgeforge.bundle import pack
+from edgeforge.cli import main
+from edgeforge.contracts import ModelConfig
+from edgeforge.errors import EdgeForgeError, RuntimeExecutionError, RuntimeUnavailableError
+from edgeforge.inference import verify
+
+ort = pytest.importorskip("onnxruntime")
+
+
+def identity_model(dtype, shape):
+    tensor_type = helper.np_dtype_to_tensor_dtype(np.dtype(dtype))
+    graph = helper.make_graph(
+        [helper.make_node("Identity", ["x"], ["y"])],
+        "identity",
+        [helper.make_tensor_value_info("x", tensor_type, shape)],
+        [helper.make_tensor_value_info("y", tensor_type, shape)],
+    )
+    return helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)], ir_version=10)
+
+
+def bundle(inputs, expected=None, *, model=None, config=None):
+    if expected is None:
+        expected = inputs.copy()
+    dtype, shape = str(inputs.dtype), list(inputs.shape[1:])
+    if config is None:
+        config = ModelConfig.model_validate(
+            {
+                "runtime": "onnx",
+                "inputs": [{"name": "x", "dtype": dtype, "shape": shape}],
+                "outputs": [{"name": "y", "dtype": str(expected.dtype), "shape": shape}],
+            }
+        )
+    if model is None:
+        model = identity_model(dtype, shape)
+    stream = io.BytesIO()
+    np.savez(stream, input__x=inputs, output__y=expected)
+    return pack(model.SerializeToString(), stream.getvalue(), config)
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64", "int32", "int64", "uint8", "bool"])
+@pytest.mark.parametrize("shape", [(3, 2), (3,)])
+def test_real_cpu_tensor_types_and_scalar_cases(dtype, shape):
+    inputs = np.arange(np.prod(shape)).reshape(shape).astype(dtype)
+    source = inputs.copy()
+    data = bundle(inputs)
+    report = verify(data, atol=0, rtol=0)
+    assert report["passed"] is True
+    assert report["provider"] == "CPUExecutionProvider"
+    assert report["runtime_version"] == ort.__version__
+    assert report["cases"] == 3
+    assert report["outputs"] == [{"name": "y", "mismatched_cases": 0, "mismatched_elements": 0}]
+    assert np.array_equal(inputs, source)
+
+
+def test_real_dynamic_shape_and_preprocessing():
+    inputs = np.array([[1, 2], [-1, 0]], dtype="float32")
+    config = ModelConfig.model_validate(
+        {
+            "runtime": "onnx",
+            "inputs": [{"name": "x", "dtype": "float32", "shape": [2]}],
+            "outputs": [{"name": "y", "dtype": "float32", "shape": [2]}],
+            "preprocessing": {"x": {"scale": 2.0, "offset": 1.0}},
+            "threads": 2,
+        }
+    )
+    report = verify(
+        bundle(inputs, inputs * 2 + 1, config=config, model=identity_model("float32", ["width"]))
+    )
+    assert report["passed"] and report["threads"] == 2
+    config.preprocessing["x"].scale = 1e308
+    with pytest.raises(EdgeForgeError, match="preprocessing"):
+        verify(bundle(inputs, inputs * 2 + 1, config=config))
+
+
+def test_agreement_tolerance_and_exact_large_integers():
+    inputs = np.array([[1.0, 2.0], [3.0, 4.0]], dtype="float64")
+    expected = inputs.copy()
+    expected[0, 1] += 0.001
+    data = bundle(inputs, expected)
+    assert verify(data, atol=0.002, rtol=0)["passed"]
+    report = verify(data, atol=0, rtol=0)
+    assert not report["passed"]
+    assert report["outputs"][0] == {"name": "y", "mismatched_cases": 1, "mismatched_elements": 1}
+    integers = np.array([[2**63 - 1]], dtype="int64")
+    assert not verify(bundle(integers, integers - 1), atol=1e100, rtol=1e100)["passed"]
+    extreme = np.array([[np.finfo("float64").max]], dtype="float64")
+    assert not verify(bundle(extreme, -extreme), atol=0, rtol=1.9)["passed"]
+    assert verify(bundle(extreme, -extreme), atol=0, rtol=2)["passed"]
+
+
+@pytest.mark.parametrize("tolerance", [-1, float("nan"), float("inf"), True, "1", 10**1000])
+def test_invalid_tolerances_rejected_before_execution(tolerance):
+    with pytest.raises(EdgeForgeError, match="tolerances"):
+        verify(b"not even a bundle", atol=tolerance)
+
+
+@pytest.mark.parametrize("kind", ["name", "shape", "dtype"])
+def test_model_metadata_must_match_declared_tensors(kind):
+    model = identity_model("float32", [2])
+    if kind == "name":
+        model.graph.output[0].name = "other"
+        model.graph.node[0].output[0] = "other"
+    elif kind == "shape":
+        model = identity_model("float32", [3])
+    else:
+        model = identity_model("float64", [2])
+    with pytest.raises(EdgeForgeError, match="differ"):
+        verify(bundle(np.zeros((1, 2), dtype="float32"), model=model))
+
+
+def test_real_nonfinite_output_is_runtime_error():
+    model = identity_model("float32", [2])
+    model.graph.node[0].op_type = "Div"
+    model.graph.node[0].input.extend(["zero"])
+    model.graph.initializer.append(helper.make_tensor("zero", TensorProto.FLOAT, [], [0]))
+    with pytest.raises(RuntimeExecutionError, match="output"):
+        verify(bundle(np.ones((1, 2), dtype="float32"), model=model))
+
+
+def test_runtime_missing_and_provider_refusal(monkeypatch):
+    data = bundle(np.ones((1, 2), dtype="float32"))
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "onnxruntime", None)
+        with pytest.raises(RuntimeUnavailableError):
+            verify(data)
+    monkeypatch.setattr(ort, "get_available_providers", lambda: [])
+    with pytest.raises(RuntimeUnavailableError):
+        verify(data)
+
+
+def test_cli_real_execution_mismatch_and_sanitized_failure(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "private-artifact.efb"
+    inputs = np.ones((2, 2), dtype="float32")
+    path.write_bytes(bundle(inputs))
+    monkeypatch.setattr(sys, "argv", ["edgeforge", "verify", str(path)])
+    assert main() == 0
+    assert json.loads(capsys.readouterr().out)["passed"]
+    path.write_bytes(bundle(inputs, inputs * 2))
+    original = path.read_bytes()
+    assert main() == 1
+    assert json.loads(capsys.readouterr().out)["outputs"][0]["mismatched_cases"] == 2
+    assert path.read_bytes() == original
+    bad = identity_model("float32", [2])
+    bad.graph.node[0].op_type = "MissingPrivateOperator"
+    path.write_bytes(bundle(inputs, model=bad))
+    assert main() == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert json.loads(captured.err) == {"error": "runtime_error"}
+
+
+def test_model_checker_fixture_is_valid():
+    onnx.checker.check_model(identity_model("float32", [2]))
+
+
+def test_multiple_real_inputs_and_outputs_are_all_checked():
+    graph = helper.make_graph(
+        [
+            helper.make_node("Add", ["a", "b"], ["sum"]),
+            helper.make_node("Sub", ["a", "b"], ["difference"]),
+        ],
+        "arithmetic",
+        [helper.make_tensor_value_info(name, TensorProto.FLOAT, [2]) for name in ("a", "b")],
+        [
+            helper.make_tensor_value_info(name, TensorProto.FLOAT, [2])
+            for name in ("sum", "difference")
+        ],
+    )
+    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)], ir_version=10)
+    config = ModelConfig.model_validate(
+        {
+            "runtime": "onnx",
+            "inputs": [{"name": n, "dtype": "float32", "shape": [2]} for n in ("b", "a")],
+            "outputs": [
+                {"name": n, "dtype": "float32", "shape": [2]} for n in ("difference", "sum")
+            ],
+        }
+    )
+    a = np.array([[1, 2], [-3, 4]], dtype="float32")
+    b = np.array([[3, 4], [1, -2]], dtype="float32")
+    stream = io.BytesIO()
+    np.savez(stream, input__a=a, input__b=b, output__sum=a + b, output__difference=a - b)
+    report = verify(pack(model.SerializeToString(), stream.getvalue(), config), atol=0, rtol=0)
+    assert report["passed"]
+    assert [row["name"] for row in report["outputs"]] == ["difference", "sum"]
+
+
+def test_declared_provider_and_runtime_are_not_silently_replaced():
+    inputs = np.ones((1, 2), dtype="float32")
+    config = ModelConfig.model_validate(
+        {
+            "runtime": "onnx",
+            "provider": "CUDAExecutionProvider",
+            "inputs": [{"name": "x", "dtype": "float32", "shape": [2]}],
+            "outputs": [{"name": "y", "dtype": "float32", "shape": [2]}],
+        }
+    )
+    with pytest.raises(EdgeForgeError, match="only ONNX CPU"):
+        verify(bundle(inputs, config=config))
+    config = config.model_copy(update={"runtime": "executorch", "provider": "portable"})
+    with pytest.raises(EdgeForgeError, match="only ONNX CPU"):
+        verify(bundle(inputs, config=config))
+
+
+def test_dynamic_output_is_checked_against_concrete_contract():
+    model = identity_model("float32", [2])
+    model.graph.node[0].op_type = "NonZero"
+    model.graph.output[0].CopyFrom(
+        helper.make_tensor_value_info("y", TensorProto.INT64, [1, "nonzero_count"])
+    )
+    config = ModelConfig.model_validate(
+        {
+            "runtime": "onnx",
+            "inputs": [{"name": "x", "dtype": "float32", "shape": [2]}],
+            "outputs": [{"name": "y", "dtype": "int64", "shape": [1, 2]}],
+        }
+    )
+    with pytest.raises(RuntimeExecutionError, match="output"):
+        verify(
+            bundle(
+                np.array([[0, 1]], dtype="float32"),
+                np.zeros((1, 1, 2), dtype="int64"),
+                model=model,
+                config=config,
+            )
+        )
+
+
+def test_external_weight_model_is_rejected_even_if_file_exists(tmp_path, monkeypatch):
+    model = identity_model("float32", [2])
+    model.graph.node[0].op_type = "Add"
+    model.graph.node[0].input.append("weight")
+    weight = onnx.numpy_helper.from_array(np.array([1, 1], dtype="float32"), "weight")
+    onnx.external_data_helper.set_external_data(weight, location="weight.bin")
+    (tmp_path / "weight.bin").write_bytes(weight.raw_data)
+    weight.ClearField("raw_data")
+    model.graph.initializer.append(weight)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(RuntimeExecutionError, match="initialization"):
+        verify(bundle(np.ones((1, 2), dtype="float32"), model=model))
