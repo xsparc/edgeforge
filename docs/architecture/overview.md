@@ -19,3 +19,10 @@ See [the decision](decisions/0002-repeat-summary-contract.md) for acceptance.
 ## Package a model and its test vectors
 
 The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. Inspection checks member names, lengths, hashes, and bounded numeric tensors in memory. A matching hash establishes integrity relative to the manifest. Model provenance and device inference require separate evidence.
+
+## Compare portable deployment contracts
+
+The offline comparator receives two verified bundles and separates asset-byte
+changes from runtime and tensor contract drift. Configuration comparison is
+conservative, including positional order and explicit preprocessing. No model
+code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.
