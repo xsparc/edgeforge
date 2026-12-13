@@ -17,3 +17,10 @@ before selecting a further capability. No merge, release or deployment is implie
 ## Package a model and its test vectors
 
 The `edgeforge pack` and `edgeforge inspect` commands transport a model, typed input/output vectors, and a versioned manifest in a deterministic ZIP. See [verification](../../tests/test_bundles.py).
+
+## Compare portable deployment contracts
+
+The offline comparator receives two verified bundles and separates asset-byte
+changes from runtime and tensor contract drift. Configuration comparison is
+conservative, including positional order and explicit preprocessing. No model
+code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.

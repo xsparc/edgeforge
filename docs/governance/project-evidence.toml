@@ -70,3 +70,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-08-portfolio-milestones"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/test_bundles.py"]
+
+[[work_items]]
+id = "EF-BUNDLE-COMPARE"
+title = "Compare portable deployment contracts"
+status = "in-progress"
+requirement_ids = ["REQ-PORTABLE-BUNDLE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-12-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["src/edgeforge/compare.py", "tests/test_bundle_compare.py"]

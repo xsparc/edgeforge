@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .bundle import MAX_BUNDLE_BYTES, MAX_MODEL_BYTES, MAX_VECTOR_BYTES, pack, read_bounded, unpack
+from .compare import compare
 from .contracts import Manifest, ModelConfig
 from .errors import EdgeForgeError
 
@@ -20,6 +21,9 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("--vectors", type=Path, required=True)
     build.add_argument("--config", type=Path, required=True)
     build.add_argument("--output", type=Path, required=True)
+    diff = commands.add_parser("compare", help="Compare two verified bundle contracts")
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
     inspect = commands.add_parser("inspect", help="Verify and inspect a bundle")
     inspect.add_argument("bundle", type=Path)
     commands.add_parser("schema", help="Print the manifest JSON Schema")
@@ -27,6 +31,11 @@ def parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> dict:
+    if args.command == "compare":
+        return compare(
+            unpack(read_bounded(args.before, MAX_BUNDLE_BYTES)),
+            unpack(read_bounded(args.after, MAX_BUNDLE_BYTES)),
+        )
     if args.command == "schema":
         return Manifest.model_json_schema()
     if args.command == "pack":
@@ -52,7 +61,10 @@ def run(args: argparse.Namespace) -> dict:
 def main() -> int:
     args = parser().parse_args()
     try:
-        print(json.dumps(run(args), indent=2, allow_nan=False))
+        result = run(args)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        if args.command == "compare" and result["contract_changed"]:
+            return 1
         return 0
     except (EdgeForgeError, ValidationError, OSError) as exc:
         code = "io_error" if isinstance(exc, OSError) else "invalid_input"
