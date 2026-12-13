@@ -104,3 +104,13 @@ id = "RD-ONNX-CPU"
 disposition = "adopted"
 source_refs = ["docs/governance/onnx-cpu-direction.json"]
 design_refs = ["docs/architecture/decisions/0003-onnx-cpu-verification.md"]
+
+[[work_items]]
+id = "EF-BUNDLE-COMPARE"
+title = "Compare portable deployment contracts"
+status = "in-progress"
+requirement_ids = ["REQ-PORTABLE-BUNDLE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-12-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["src/edgeforge/compare.py", "tests/test_bundle_compare.py"]

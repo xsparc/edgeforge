@@ -28,3 +28,10 @@ an explicit CPU provider. The optional runtime is imported only for verification
 retained-report utilities and packaging remain independent. The
 [runtime decision](decisions/0003-onnx-cpu-verification.md) defines preprocessing,
 comparison, failure categories and the trusted-local-model boundary.
+
+## Compare portable deployment contracts
+
+The offline comparator receives two verified bundles and separates asset-byte
+changes from runtime and tensor contract drift. Configuration comparison is
+conservative, including positional order and explicit preprocessing. No model
+code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.

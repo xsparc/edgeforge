@@ -26,3 +26,10 @@ See the [accepted decision](../architecture/decisions/0003-onnx-cpu-verification
 and [evidence](../governance/onnx-cpu-validation.md). No merge dependency on closed
 foundation PR #2 exists. Next candidates are measured CPU benchmark receipts or an
 ExecuTorch adapter, each requiring its own real-runtime evidence.
+
+## Compare portable deployment contracts
+
+The offline comparator receives two verified bundles and separates asset-byte
+changes from runtime and tensor contract drift. Configuration comparison is
+conservative, including positional order and explicit preprocessing. No model
+code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.

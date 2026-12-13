@@ -46,3 +46,11 @@ performance, accuracy on unseen inputs or cross-provider equivalence.
 
 See the [decision](architecture/decisions/0003-onnx-cpu-verification.md) and
 [verification record](governance/onnx-cpu-validation.md).
+
+## Checking a candidate
+
+Run `edgeforge compare original.bundle candidate.bundle` to check the declared
+interface. Follow it with `edgeforge verify candidate.bundle` only for a trusted
+model. A candidate can keep its interface and change reference values.
+The execution gate exits 1 for numerical disagreement even when comparison
+exits 0. Treat exit 2 as an input, dependency or execution failure.

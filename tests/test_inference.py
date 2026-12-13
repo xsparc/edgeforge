@@ -247,3 +247,19 @@ def test_external_weight_model_is_rejected_even_if_file_exists(tmp_path, monkeyp
     monkeypatch.chdir(tmp_path)
     with pytest.raises(RuntimeExecutionError, match="initialization"):
         verify(bundle(np.ones((1, 2), dtype="float32"), model=model))
+
+
+def test_compare_cannot_substitute_for_execution(tmp_path, monkeypatch, capsys):
+    x = np.arange(6, dtype=np.float32).reshape(3, 2)
+    before, after = tmp_path / "original", tmp_path / "candidate"
+    before.write_bytes(bundle(x))
+    after.write_bytes(bundle(x, x + 1))
+    original = after.read_bytes()
+    monkeypatch.setattr(sys, "argv", ["edgeforge", "compare", str(before), str(after)])
+    assert main() == 0
+    assert json.loads(capsys.readouterr().out)["contract_changed"] is False
+    for path, expected in [(before, True), (after, False)]:
+        monkeypatch.setattr(sys, "argv", ["edgeforge", "verify", str(path)])
+        assert main() == int(not expected)
+        assert json.loads(capsys.readouterr().out)["passed"] is expected
+    assert after.read_bytes() == original

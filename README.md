@@ -32,3 +32,13 @@ Install the optional runtime with `python -m pip install ".[onnx]"` and execute
 all reference cases using `edgeforge verify model.efb`. Exit 0 means agreement,
 1 means disagreement, and 2 means an input/runtime error. Models are trusted local
 artifacts executing in-process. See the [complete runnable example](docs/onnx-cpu-verification.md).
+
+## Check a model upgrade offline
+
+`edgeforge compare baseline.efb candidate.efb` verifies both bundles, then
+reports changed runtime, provider, thread count, preprocessing and tensor
+names, order, shape or dtype. Exit 1 marks a changed deployment contract, 0
+means the declared contract is unchanged, and 2 means an unreadable or invalid
+bundle. Model and vector byte changes are reported separately and do not alone
+fail the gate. A matching contract does not establish numerical equivalence.
+Both bundles must fit in memory. No inference provider is required.
