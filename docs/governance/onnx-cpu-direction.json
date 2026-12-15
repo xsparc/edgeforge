@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "f0530c3b4faf2743a718018cca44180f90a93d58",
+  "scanned_at": "2026-12-09",
+  "coverage": ["latest default branch", "PR and issue history", "roadmap and decisions", "bundle contracts", "tests and CI", "ONNX Runtime primary documentation"],
+  "findings": [{
+    "finding": "Merged portable bundles carry typed reference cases but have no executable runtime path on main.",
+    "source_event_date": "2026-12-09",
+    "citations": ["src/edgeforge/bundle.py", "docs/architecture/overview.md", "https://onnxruntime.ai/docs/api/python/api_summary.html", "https://onnxruntime.ai/docs/performance/tune-performance/threading.html"],
+    "confidence": "high",
+    "relevance": "Real model execution is necessary before meaningful device benchmark evidence.",
+    "direction_alignment": "Connects existing portable bundles to explicit CPU inference and reference agreement.",
+    "opportunity_or_risk": "Avoid claiming model execution from retained-report validation; keep trusted-model and provider limits explicit.",
+    "engineering_cost": "Optional CPU adapter, tensor checks, preprocessing, agreement reports, real ONNX tests and runnable fixture.",
+    "disposition": "implement",
+    "roadmap_delta": "EF-ONNX-CPU after merged PR #25; independent of closed foundation PR #2.",
+    "verification_needed": "Actual CPU models across dtypes and shape/error boundaries, CLI bundle roundtrip, installed wheel, governance and hosted matrix."
+  }],
+  "overall_recommendation": "Implement real ONNX CPU verification before more retained-summary utilities or performance claims.",
+  "evidence_gaps": ["No ExecuTorch, target-device benchmark, accelerator, sandbox or model-authenticity qualification."]
+}

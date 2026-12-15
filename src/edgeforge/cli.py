@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from .bundle import MAX_BUNDLE_BYTES, MAX_MODEL_BYTES, MAX_VECTOR_BYTES, pack, read_bounded, unpack
 from .compare import compare
 from .contracts import Manifest, ModelConfig
-from .errors import EdgeForgeError
+from .errors import EdgeForgeError, RuntimeExecutionError, RuntimeUnavailableError
 
 
 def parser() -> argparse.ArgumentParser:
@@ -26,11 +26,21 @@ def parser() -> argparse.ArgumentParser:
     diff.add_argument("after", type=Path)
     inspect = commands.add_parser("inspect", help="Verify and inspect a bundle")
     inspect.add_argument("bundle", type=Path)
+    verify = commands.add_parser("verify", help="Execute all reference cases with ONNX CPU")
+    verify.add_argument("bundle", type=Path)
+    verify.add_argument("--atol", type=float, default=1e-5)
+    verify.add_argument("--rtol", type=float, default=1e-5)
     commands.add_parser("schema", help="Print the manifest JSON Schema")
     return root
 
 
 def run(args: argparse.Namespace) -> dict:
+    if args.command == "verify":
+        from .inference import verify
+
+        return dict(
+            verify(read_bounded(args.bundle, MAX_BUNDLE_BYTES), atol=args.atol, rtol=args.rtol)
+        )
     if args.command == "compare":
         return compare(
             unpack(read_bounded(args.before, MAX_BUNDLE_BYTES)),
@@ -65,9 +75,13 @@ def main() -> int:
         print(json.dumps(result, indent=2, allow_nan=False))
         if args.command == "compare" and result["contract_changed"]:
             return 1
-        return 0
+        return int(args.command == "verify" and not result["passed"])
     except (EdgeForgeError, ValidationError, OSError) as exc:
         code = "io_error" if isinstance(exc, OSError) else "invalid_input"
+        if isinstance(exc, RuntimeUnavailableError):
+            code = "runtime_unavailable"
+        elif isinstance(exc, RuntimeExecutionError):
+            code = "runtime_error"
         print(json.dumps({"error": code}), file=sys.stderr)
         return 2
 
