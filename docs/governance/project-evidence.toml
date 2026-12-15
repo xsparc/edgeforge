@@ -114,3 +114,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-12-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["src/edgeforge/compare.py", "tests/test_bundle_compare.py"]
+
+[[work_items]]
+id = "EF-CPU-BOUNDARY"
+title = "Preserve inclusive ONNX CPU tolerance boundaries"
+status = "in-progress"
+requirement_ids = ["REQ-ONNX-CPU"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-15-portfolio-sweep"
+acceptance_refs = ["docs/onnx-cpu-verification.md"]
+evidence_refs = ["src/edgeforge/inference.py", "tests/test_inference.py"]
