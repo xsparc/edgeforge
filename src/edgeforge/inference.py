@@ -136,12 +136,17 @@ def verify(data: bytes, *, atol: float = 1e-5, rtol: float = 1e-5) -> Verificati
             expected = vectors[f"output__{spec.name}"][case]
             if spec.dtype in {"float32", "float64"}:
                 a, e = actual.astype(np.float64), expected.astype(np.float64)
-                # Normalize to avoid overflow for opposite finite float64 extremes.
-                scale = np.maximum(np.maximum(np.abs(a), np.abs(e)), 1.0)
-                with np.errstate(over="ignore", under="ignore", invalid="ignore"):
-                    equal = np.abs(a / scale - e / scale) <= (
-                        float(atol) / scale + float(rtol) * (np.abs(e) / scale)
-                    )
+                # Dividing both operands first can move an exact boundary by one ULP.
+                # Scale only when the difference and allowance both overflow.
+                with np.errstate(over="ignore", under="ignore"):
+                    delta = np.abs(a - e)
+                    allowance = float(atol) + float(rtol) * np.abs(e)
+                    equal = delta <= allowance
+                    ambiguous = np.isinf(delta) & np.isinf(allowance)
+                    if np.any(ambiguous):
+                        half_delta = np.abs(a * 0.5 - e * 0.5)
+                        half_allowance = float(atol) * 0.5 + float(rtol) * (np.abs(e) * 0.5)
+                        equal = np.where(ambiguous, half_delta <= half_allowance, equal)
             else:
                 equal = actual == expected
             mismatched = int(np.count_nonzero(~equal))

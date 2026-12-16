@@ -54,3 +54,11 @@ interface. Follow it with `edgeforge verify candidate.bundle` only for a trusted
 model. A candidate can keep its interface and change reference values.
 The execution gate exits 1 for numerical disagreement even when comparison
 exits 0. Treat exit 2 as an input, dependency or execution failure.
+
+## Inclusive tolerance boundaries
+
+The comparison uses float64 differences and the reference's absolute value.
+For example, 3 versus 2 passes with absolute tolerance 1 and relative
+tolerance 0. The next larger float64 fails. When both the difference and
+allowance overflow, the comparison halves the operands before subtraction
+and scales the allowance by the same factor. Integer outputs remain exact.

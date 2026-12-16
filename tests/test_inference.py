@@ -263,3 +263,17 @@ def test_compare_cannot_substitute_for_execution(tmp_path, monkeypatch, capsys):
         assert main() == int(not expected)
         assert json.loads(capsys.readouterr().out)["passed"] is expected
     assert after.read_bytes() == original
+
+
+@pytest.mark.parametrize("shape", [(3,), (1, 3)])
+def test_inclusive_boundary_with_overflow_in_same_batch(shape):
+    limit = np.finfo("float64").max
+    actual = np.array([3.0, np.nextafter(3.0, 4.0), limit]).reshape(shape)
+    expected = np.array([2.0, 2.0, -limit]).reshape(shape)
+    data = bundle(actual, expected)
+    for absolute, relative in [(1.0, 0.0), (0.0, 0.5)]:
+        report = verify(data, atol=absolute, rtol=relative)
+        assert report["outputs"][0]["mismatched_elements"] == 2
+        assert not report["passed"]
+    assert verify(data, atol=0, rtol=1.9)["outputs"][0]["mismatched_elements"] == 1
+    assert verify(data, atol=0, rtol=2.0)["passed"]
