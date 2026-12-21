@@ -277,3 +277,41 @@ def test_inclusive_boundary_with_overflow_in_same_batch(shape):
         assert not report["passed"]
     assert verify(data, atol=0, rtol=1.9)["outputs"][0]["mismatched_elements"] == 1
     assert verify(data, atol=0, rtol=2.0)["passed"]
+
+
+def test_repeated_dimension_requires_square_cases_but_anonymous_axes_do_not():
+    rectangular = np.arange(6, dtype="float32").reshape(1, 2, 3)
+    square = np.arange(4, dtype="float32").reshape(1, 2, 2)
+    named = identity_model("float32", ["private_axis", "private_axis"])
+    assert verify(bundle(square, model=named))["passed"]
+    with pytest.raises(EdgeForgeError, match="shared model dimension") as error:
+        verify(bundle(rectangular, model=named))
+    assert "private_axis" not in str(error.value)
+    for axes in ([None, None], ["height", "width"]):
+        assert verify(bundle(rectangular, model=identity_model("float32", axes)))["passed"]
+
+
+def test_symbols_bind_across_independent_onnx_inputs():
+    inputs = [
+        {"name": name, "dtype": "float32", "shape": [size]}
+        for name, size in (("left", 2), ("right", 3))
+    ]
+    outputs = [{"name": "out", "dtype": "float32", "shape": [2]}]
+    config = ModelConfig.model_validate({"runtime": "onnx", "inputs": inputs, "outputs": outputs})
+    graph = helper.make_graph(
+        [helper.make_node("Identity", ["left"], ["out"])],
+        "bindings",
+        [
+            helper.make_tensor_value_info(name, TensorProto.FLOAT, ["shared"])
+            for name in ("left", "right")
+        ],
+        [helper.make_tensor_value_info("out", TensorProto.FLOAT, ["shared"])],
+    )
+    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)], ir_version=10)
+    data = io.BytesIO()
+    left = np.ones((1, 2), dtype="float32")
+    np.savez(
+        data, input__left=left, input__right=np.ones((1, 3), dtype="float32"), output__out=left
+    )
+    with pytest.raises(EdgeForgeError, match="shared model dimension"):
+        verify(pack(model.SerializeToString(), data.getvalue(), config))

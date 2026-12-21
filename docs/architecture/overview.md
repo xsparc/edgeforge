@@ -35,3 +35,9 @@ The offline comparator receives two verified bundles and separates asset-byte
 changes from runtime and tensor contract drift. Configuration comparison is
 conservative, including positional order and explicit preprocessing. No model
 code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.
+
+The CPU adapter uses one per-session map of named dimensions exposed by
+runtime metadata. Repeated names must agree across the declared interface,
+following the [ONNX IR shape rules](https://onnx.ai/onnx/repo-docs/IR.html).
+Anonymous axes remain independent. Runtime result validation still checks
+actual shapes on every case. No graph internals are inferred.

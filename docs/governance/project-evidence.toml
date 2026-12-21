@@ -124,3 +124,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-15-portfolio-sweep"
 acceptance_refs = ["docs/onnx-cpu-verification.md"]
 evidence_refs = ["src/edgeforge/inference.py", "tests/test_inference.py"]
+
+[[work_items]]
+id = "EF-AXIS-BINDINGS"
+title = "Check shared ONNX dimension bindings before execution"
+status = "in-progress"
+requirement_ids = ["REQ-ONNX-CPU"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-21-portfolio-sweep"
+acceptance_refs = ["docs/onnx-cpu-verification.md"]
+evidence_refs = ["src/edgeforge/inference.py", "tests/test_inference.py"]

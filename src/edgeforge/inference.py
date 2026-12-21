@@ -40,7 +40,7 @@ class VerificationReport(TypedDict):
     outputs: list[OutputAgreement]
 
 
-def _metadata(actual: list[Any], declared: list[TensorSpec]) -> None:
+def _metadata(actual: list[Any], declared: list[TensorSpec], dimensions: dict[str, int]) -> None:
     by_name = {item.name: item for item in actual}
     if len(by_name) != len(actual) or set(by_name) != {spec.name for spec in declared}:
         raise EdgeForgeError("model tensor names differ from the bundle")
@@ -49,6 +49,9 @@ def _metadata(actual: list[Any], declared: list[TensorSpec]) -> None:
         if item.type != ORT_TYPES[spec.dtype] or len(item.shape) != len(spec.shape):
             raise EdgeForgeError("model tensor dtype or rank differs from the bundle")
         for actual_dim, expected_dim in zip(item.shape, spec.shape, strict=True):
+            if isinstance(actual_dim, str) and actual_dim:
+                if dimensions.setdefault(actual_dim, expected_dim) != expected_dim:
+                    raise EdgeForgeError("conflicting sizes for a shared model dimension")
             if isinstance(actual_dim, int) and actual_dim != expected_dim:
                 raise EdgeForgeError("model tensor shape differs from the bundle")
 
@@ -91,8 +94,10 @@ def verify(data: bytes, *, atol: float = 1e-5, rtol: float = 1e-5) -> Verificati
         session.disable_fallback()
         if session.get_providers() != ["CPUExecutionProvider"]:
             raise RuntimeExecutionError("unexpected execution provider")
-        _metadata(session.get_inputs(), config.inputs)
-        _metadata(session.get_outputs(), config.outputs)
+        # ONNX named dimensions share a scope across the model interface.
+        dimensions: dict[str, int] = {}
+        _metadata(session.get_inputs(), config.inputs, dimensions)
+        _metadata(session.get_outputs(), config.outputs, dimensions)
         if session.get_overridable_initializers():
             raise EdgeForgeError("overridable initializers are not supported")
     except EdgeForgeError:

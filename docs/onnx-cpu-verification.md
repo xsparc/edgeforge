@@ -62,3 +62,12 @@ For example, 3 versus 2 passes with absolute tolerance 1 and relative
 tolerance 0. The next larger float64 fails. When both the difference and
 allowance overflow, the comparison halves the operands before subtraction
 and scales the allowance by the same factor. Integer outputs remain exact.
+
+## Named dynamic axes
+
+A model declaring two axes named width promises the same concrete size for
+both. A 2 by 3 reference tensor cannot satisfy [width, width]. Use different
+names or anonymous dimensions when sizes vary independently. Verification
+checks the symbols exposed by ONNX Runtime across inputs and outputs before
+running any case. Each verification starts with an empty binding table.
+The NPZ case count remains outside these model axes.
