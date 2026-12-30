@@ -30,11 +30,18 @@ def parser() -> argparse.ArgumentParser:
     verify.add_argument("bundle", type=Path)
     verify.add_argument("--atol", type=float, default=1e-5)
     verify.add_argument("--rtol", type=float, default=1e-5)
+    bench = commands.add_parser("benchmark", help="Time fresh ONNX CPU verifications")
+    bench.add_argument("bundle", type=Path)
+    bench.add_argument("--repeats", type=int, default=3, help="measured runs (1 to 20)")
     commands.add_parser("schema", help="Print the manifest JSON Schema")
     return root
 
 
 def run(args: argparse.Namespace) -> dict:
+    if args.command == "benchmark":
+        from .inference import benchmark
+
+        return benchmark(read_bounded(args.bundle, MAX_BUNDLE_BYTES), args.repeats)
     if args.command == "verify":
         from .inference import verify
 
@@ -75,7 +82,7 @@ def main() -> int:
         print(json.dumps(result, indent=2, allow_nan=False))
         if args.command == "compare" and result["contract_changed"]:
             return 1
-        return int(args.command == "verify" and not result["passed"])
+        return int(args.command in {"verify", "benchmark"} and not result["passed"])
     except (EdgeForgeError, ValidationError, OSError) as exc:
         code = "io_error" if isinstance(exc, OSError) else "invalid_input"
         if isinstance(exc, RuntimeUnavailableError):

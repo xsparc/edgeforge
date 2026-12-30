@@ -71,3 +71,15 @@ names or anonymous dimensions when sizes vary independently. Verification
 checks the symbols exposed by ONNX Runtime across inputs and outputs before
 running any case. Each verification starts with an empty binding table.
 The NPZ case count remains outside these model axes.
+
+## Measure repeat verification cost
+
+Run `edgeforge benchmark model.bundle --repeats 3` on a trusted model.
+One untimed verification precedes 1–20 measured runs. Each sample covers
+in-memory unpacking, fresh CPU session creation, preprocessing, inference
+and agreement over every case at default tolerances. File I/O and JSON
+printing are excluded. A mismatch returns 1 with no samples and the failed
+verification. Setup and execution failures return 2. Compare raw nanoseconds
+only under controlled conditions with matching bundles, runtime and threads.
+This measures the full verification workflow. It cannot estimate isolated
+operator latency or performance on a target device.

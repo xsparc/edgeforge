@@ -41,3 +41,7 @@ runtime metadata. Repeated names must agree across the declared interface,
 following the [ONNX IR shape rules](https://onnx.ai/onnx/repo-docs/IR.html).
 Anonymous axes remain independent. Runtime result validation still checks
 actual shapes on every case. No graph internals are inferred.
+
+The CPU benchmark repeats the same verification entry point in process,
+using a fresh session per sample and a monotonic timer. Only fully agreeing
+series expose timings. See [the scope](../onnx-cpu-verification.md).

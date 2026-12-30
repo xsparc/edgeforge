@@ -134,3 +134,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-21-portfolio-sweep"
 acceptance_refs = ["docs/onnx-cpu-verification.md"]
 evidence_refs = ["src/edgeforge/inference.py", "tests/test_inference.py"]
+
+[[work_items]]
+id = "EF-VERIFY-TIMING"
+title = "Measure repeated full ONNX CPU verifications"
+status = "in-progress"
+requirement_ids = ["REQ-ONNX-CPU"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-30-portfolio-sweep"
+acceptance_refs = ["docs/onnx-cpu-verification.md"]
+evidence_refs = ["src/edgeforge/inference.py", "src/edgeforge/cli.py", "tests/test_inference.py"]
