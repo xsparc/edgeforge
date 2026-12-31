@@ -33,3 +33,6 @@ The offline comparator receives two verified bundles and separates asset-byte
 changes from runtime and tensor contract drift. Configuration comparison is
 conservative, including positional order and explicit preprocessing. No model
 code runs. See `tests/test_bundle_compare.py` for the three CLI outcomes.
+
+The CPU benchmark receipt covers complete fresh-session verifications.
+Steady-state inference and device benchmarks remain separate work.

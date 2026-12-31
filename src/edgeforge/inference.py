@@ -1,6 +1,7 @@
 """Execute trusted local bundles with an explicit ONNX CPU provider."""
 
 import math
+from time import perf_counter_ns
 from typing import Any, TypedDict
 
 import numpy as np
@@ -170,4 +171,30 @@ def verify(data: bytes, *, atol: float = 1e-5, rtol: float = 1e-5) -> Verificati
         "atol": float(atol),
         "rtol": float(rtol),
         "outputs": summaries,
+    }
+
+
+def benchmark(data: bytes, repeats: int = 3) -> dict[str, object]:
+    """Measure complete CPU verifications with fresh sessions after one warmup."""
+    if type(repeats) is not int or not 1 <= repeats <= 20:
+        raise EdgeForgeError("expected 1 to 20 measured verifications")
+    report = verify(data)
+    samples: list[int] = []
+    if report["passed"]:
+        for _ in range(repeats):
+            start = perf_counter_ns()
+            report = verify(data)
+            elapsed = perf_counter_ns() - start
+            if not report["passed"]:
+                samples.clear()
+                break
+            samples.append(elapsed)
+    return {
+        "schema_version": 1,
+        "scope": "onnx_cpu_full_verification",
+        "warmups": 1,
+        "requested_repeats": repeats,
+        "samples_ns": samples,
+        "passed": report["passed"],
+        "verification": report,
     }

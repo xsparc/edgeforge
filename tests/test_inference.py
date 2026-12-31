@@ -315,3 +315,37 @@ def test_symbols_bind_across_independent_onnx_inputs():
     )
     with pytest.raises(EdgeForgeError, match="shared model dimension"):
         verify(pack(model.SerializeToString(), data.getvalue(), config))
+
+
+def test_cpu_benchmark_receipt_and_mismatch(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "local.bundle"
+    inputs = np.array([[1, 2], [3, 4]], dtype="int64")
+    data = bundle(inputs)
+    path.write_bytes(data)
+    args = ["edgeforge", "benchmark", str(path), "--repeats"]
+    monkeypatch.setattr(sys, "argv", [*args, "2"])
+    assert main() == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["verification"] == verify(data)
+    assert result["passed"] and result["warmups"] == 1
+    assert len(result["samples_ns"]) == 2
+    assert all(isinstance(n, int) and n >= 0 for n in result["samples_ns"])
+    assert path.read_bytes() == data
+    path.write_bytes(bundle(inputs, inputs + 1))
+    assert main() == 1
+    failed = json.loads(capsys.readouterr().out)
+    assert failed["samples_ns"] == [] and not failed["passed"]
+    for value in ("0", "21"):
+        monkeypatch.setattr(sys, "argv", [*args, value])
+        assert main() == 2
+        error = capsys.readouterr()
+        assert not error.out and json.loads(error.err) == {"error": "invalid_input"}
+
+
+def test_late_disagreement_discards_partial_timings(monkeypatch):
+    from edgeforge import inference
+
+    results = iter([{"passed": True}, {"passed": True}, {"passed": False}])
+    monkeypatch.setattr(inference, "verify", lambda data: next(results))
+    receipt = inference.benchmark(b"fixture", 3)
+    assert not receipt["passed"] and receipt["samples_ns"] == []
